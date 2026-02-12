@@ -9,18 +9,12 @@ flowchart LR
   Container --> WS[Workspace: /home/ros/ros2_ws]
 
   subgraph WS [ROS 2 Workspace]
-    Bringup[ros_gz_bringup
-launch files]
-    Description[ros_gz_description
-models]
-    GazeboPkg[ros_gz_gazebo
-worlds + system plugins]
-    App[ros_gz_application
-cmd_vel publisher]
-    Bridge[ros_gz_bridge
-parameter_bridge]
-    Sim[Gazebo Sim
-(gz_sim.launch.py)]
+    Bringup["ros_gz_bringup<br>launch files"]
+    Description["ros_gz_description<br>models"]
+    GazeboPkg["ros_gz_gazebo<br>worlds + system plugins"]
+    App["ros_gz_application<br>cmd_vel publisher"]
+    Bridge["ros_gz_bridge<br>parameter_bridge"]
+    Sim["Gazebo Sim<br>gz_sim.launch.py"]
   end
 
   Bringup --> Sim
@@ -37,9 +31,9 @@ parameter_bridge]
 ## Runtime topic flow (diff_drive)
 ```mermaid
 flowchart TD
-  AppNode[cmd_vel_publisher.py] -->|/diff_drive/cmd_vel (ROS)| Bridge
-  Bridge -->|/model/diff_drive/cmd_vel (GZ)| Gazebo
-  Gazebo -->|/clock, /odometry, /scan, /tf (GZ)| Bridge
+  AppNode[cmd_vel_publisher.py] -->|/diff_drive/cmd_vel ROS| Bridge
+  Bridge -->|/model/diff_drive/cmd_vel GZ| Gazebo
+  Gazebo -->|/clock, /odometry, /scan, /tf GZ| Bridge
   Bridge -->|ROS topics| ROS2[ROS 2 graph]
 ```
 
