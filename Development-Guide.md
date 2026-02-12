@@ -29,7 +29,3 @@
 - Use `rosdep-install` so new dependencies are logged.
 - Run `deps-status` to see if new apt/pip/rosdep packages were installed.
 - Export changes with `deps-export-*` and update the Dockerfile when needed.
-
-## Tips for keeping docs up to date
-- Add a short section to this wiki when adding a new package or launch flow.
-- Keep diagrams aligned with the latest topic and launch configuration.
