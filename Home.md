@@ -22,10 +22,6 @@ Welcome! This wiki explains the system architecture, development workflow, and h
 - [Development Guide](Development-Guide.md)
 
 ## What this project does
-This workspace is a ROS 2 + Gazebo simulation setup with:
-- launch files for bringing up a diff-drive robot or an RRBot model
-- SDFormat models and Gazebo world definitions
-- example Gazebo system plugins
-- a simple ROS 2 node that publishes velocity commands
+TODO
 
 If you are new, start with Architecture and Setup, then Bringup.
