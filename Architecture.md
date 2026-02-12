@@ -45,7 +45,7 @@ flowchart TD
 - `ros_gz_bridge` is configured with YAML to bridge ROS and Gazebo topics.
 
 ## Where to look
-- Launch entrypoints: [src/ros_gz_bringup/launch](../src/ros_gz_bringup/launch)
-- Bridge config: [src/ros_gz_bringup/config/ros_gz_bridge.yaml](../src/ros_gz_bringup/config/ros_gz_bridge.yaml)
-- Gazebo world: [src/ros_gz_example_gazebo/worlds/diff_drive.sdf](../src/ros_gz_example_gazebo/worlds/diff_drive.sdf)
-- Models: [src/ros_gz_description/models](../src/ros_gz_description/models)
+- Launch entrypoints: [src/ros_gz_bringup/launch](..tree/main/src/ros_gz_bringup/launch)
+- Bridge config: [src/ros_gz_bringup/config/ros_gz_bridge.yaml](..tree/main/src/ros_gz_bringup/config/ros_gz_bridge.yaml)
+- Gazebo world: [src/ros_gz_example_gazebo/worlds/diff_drive.sdf](..tree/main/src/ros_gz_example_gazebo/worlds/diff_drive.sdf)
+- Models: [src/ros_gz_description/models](..tree/main/src/ros_gz_description/models)
