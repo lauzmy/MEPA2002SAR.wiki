@@ -14,8 +14,8 @@ make shell
 ## Optional GUI (desktop tools)
 ```bash
 make build DESKTOP=1
-make recreate
 make x11
+make recreate
 ```
 
 ## Build the ROS 2 workspace (inside the container)

@@ -9,8 +9,8 @@ Welcome! This wiki explains the system architecture, development workflow, and h
    - `make shell`
 2. Optional GUI support (RViz/RQt):
    - `make build DESKTOP=1`
-   - `make recreate`
    - `make x11`
+   - `make recreate`
 
 ## Wiki Pages
 - [Architecture](Architecture.md)
