@@ -1,8 +1,16 @@
-- [Home](Home.md)
-- [Architecture](Architecture.md)
-- [Workspace Layout](Workspace-Layout.md)
-- [Setup & Build](Setup.md)
-- [Bringup & Launch](Bringup.md)
-- [Packages](Packages.md)
-- [Simulation Assets](Simulation-Assets.md)
-- [Development Guide](Development-Guide.md)
+- [Home](Home)
+- **Setup**
+  - [Getting Started](Setup)
+- **Reference**
+  - [Architecture](Architecture)
+  - [Workspace Layout](Workspace-Layout)
+  - [Packages](Packages)
+- **Operation**
+  - [Bringup & Launch](Bringup)
+  - [ROS Nodes & Topics](ROS-Nodes-and-Topics)
+  - [Configuration Files](Configuration-Files)
+- **Robot & Simulation**
+  - [Robot Model](Robot-Model)
+  - [Gazebo Simulation](Simulation-Assets)
+- **Development**
+  - [Development Guide](Development-Guide)

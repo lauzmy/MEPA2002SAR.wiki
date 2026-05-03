@@ -1,51 +1,66 @@
 # Architecture
 
-This project is a ROS 2 workspace that launches Gazebo Sim, loads SDFormat models, bridges topics between ROS 2 and Gazebo, and runs a small application node to publish `cmd_vel`.
+MEPA2002SAR is a ROS 2 Jazzy workspace for a **mecanum-drive search-and-rescue
+robot** simulated in Gazebo Harmonic. The same workspace also supports the
+physical robot via `gregor.launch.py`.
 
 ## High-level flow
+
 ```mermaid
 flowchart LR
-  Host[Host OS] -->|docker compose| Container[ROS 2 Container]
-  Container --> WS[Workspace: /home/ros/ros2_ws]
+  User -->|ros2 launch| Bringup["ros_gz_bringup\ntest_xacro.launch.py"]
 
-  subgraph WS [ROS 2 Workspace]
-    Bringup["ros_gz_bringup<br>launch files"]
-    Description["ros_gz_description<br>models"]
-    GazeboPkg["ros_gz_gazebo<br>worlds + system plugins"]
-    App["ros_gz_application<br>cmd_vel publisher"]
-    Bridge["ros_gz_bridge<br>parameter_bridge"]
-    Sim["Gazebo Sim<br>gz_sim.launch.py"]
+  subgraph ROS2 ["ROS 2 Graph"]
+    Bringup --> RSP["robot_state_publisher"]
+    Bringup --> Bridge["ros_gz_bridge\nparameter_bridge"]
+    Bringup --> Sweeper["lidar_sweeper"]
+    Bringup --> Assembler["tilt_laser_assembler"]
+    Bringup --> EKF["robot_localization\nekf_filter_node"]
+    Bringup --> SLAM["slam_toolbox (async)"]
+    Bringup --> RViz["rviz2"]
   end
 
-  Bringup --> Sim
-  Bringup --> Bridge
-  Bringup --> App
-  Bringup --> Description
-  Bringup --> GazeboPkg
-  Description --> Sim
-  GazeboPkg --> Sim
-  Bridge <--> Sim
-  App --> Bridge
+  subgraph Gazebo ["Gazebo Harmonic"]
+    World["test_xacro world"]
+    Robot["test_robot\n(mecanum + sensors)"]
+  end
+
+  Bringup --> Gazebo
+  Bridge <--> Gazebo
 ```
 
-## Runtime topic flow (diff_drive)
+## Runtime topic flow
+
 ```mermaid
 flowchart TD
-  AppNode[cmd_vel_publisher.py] -->|/diff_drive/cmd_vel ROS| Bridge
-  Bridge -->|/model/diff_drive/cmd_vel GZ| Gazebo
-  Gazebo -->|/clock, /odometry, /scan, /tf GZ| Bridge
-  Bridge -->|ROS topics| ROS2[ROS 2 graph]
+  Teleop[Teleop / Nav2] -->|/test_robot/cmd_vel| Bridge
+  Sweeper -->|/lidar_cmd_pos| Bridge
+  Bridge -->|GZ cmd_vel + joint cmd| Gazebo
+
+  Gazebo -->|scan, odometry, imu, joint_states, tf_static| Bridge
+  Bridge -->|/test_robot/scan| SLAM
+  Bridge -->|/test_robot/scan| Assembler
+  Bridge -->|/test_robot/odometry| EKF
+  Assembler -->|/assembled_cloud| RViz
+  EKF -->|/odometry/filtered, odom->base_footprint TF| SLAM
+  SLAM -->|/map, map->odom TF| RViz
 ```
 
 ## Key components
-- `ros_gz_bringup` ties everything together via launch files and configuration.
-- `ros_gz_description` provides SDFormat robot models.
-- `ros_gz_gazebo` provides Gazebo worlds and system plugins.
-- `ros_gz_application` contains application-level nodes (example: velocity command publisher).
-- `ros_gz_bridge` is configured with YAML to bridge ROS and Gazebo topics.
+
+| Component | Package | Role |
+|-----------|---------|------|
+| `test_xacro.launch.py` | `ros_gz_bringup` | Orchestrates everything |
+| `test.urdf.xacro` | `ros_gz_description` | Mecanum robot model + sensors |
+| `test_xacro.sdf.xacro` | `ros_gz_example_gazebo` | Simulation world (arena) |
+| `ros_gz_bridge.yaml` | `ros_gz_bringup` | ROS <-> Gazebo topic bridges |
+| `ekf.yaml` | `ros_gz_bringup` | `robot_localization` EKF config |
+| `lidar_sweeper.py` | `ros_gz_application` | Drives LiDAR tilt sinusoidally |
+| `laser_assembler.py` | `ros_gz_application` | Assembles tilt sweeps into 3D cloud |
 
 ## Where to look
-- Launch entrypoints: [src/ros_gz_bringup/launch](../tree/main/src/ros_gz_bringup/launch)
-- Bridge config: [src/ros_gz_bringup/config/ros_gz_bridge.yaml](../tree/main/src/ros_gz_bringup/config/ros_gz_bridge.yaml)
-- Gazebo world: [src/ros_gz_example_gazebo/worlds/diff_drive.sdf](../tree/main/src/ros_gz_example_gazebo/worlds/diff_drive.sdf)
-- Models: [src/ros_gz_description/models](../tree/main/src/ros_gz_description/models)
+
+- Launch entry point: `src/ros_gz_bringup/launch/test_xacro.launch.py`
+- Bridge config: `src/ros_gz_bringup/config/ros_gz_bridge.yaml`
+- Robot model: `src/ros_gz_description/models/xacro_test/test.urdf.xacro`
+- World: `src/ros_gz_example_gazebo/worlds/test_xacro.sdf.xacro`
