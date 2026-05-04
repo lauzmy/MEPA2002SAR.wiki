@@ -18,7 +18,7 @@ the real platform.
 
 ```bash
 # Clone and build
-mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
+mkdir -p ~/ros2_ws && cd ~/ros2_ws
 git clone https://github.com/lauzmy/MEPA2002SAR.git
 cd ~/ros2_ws && colcon build --symlink-install
 source install/setup.bash
