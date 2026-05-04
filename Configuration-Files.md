@@ -62,7 +62,31 @@ Configures the `robot_localization` Extended Kalman Filter node (`ekf_filter_nod
 
 The odom configuration vector `[false, false, false, false, false, false, true, true, false, false, false, true, false, false, false]` selects velocity fields only (x-vel, y-vel, yaw-rate).
 
-> **IMU is currently disabled** in the config (lines are commented out). To enable IMU fusion, uncomment the `imu0` block and set `/imu` as the source topic.
+> **IMU is disabled** in `ekf.yaml` (simulation). For the physical robot, `gregor.launch.py` uses `ekf_imu.yaml` instead, which includes IMU fusion.
+
+---
+
+## `ekf_imu.yaml`
+
+EKF configuration used by `gregor.launch.py` for the **physical robot**.
+
+**Full path:** `src/ros_gz_bringup/config/ekf_imu.yaml`
+
+| Parameter | Value |
+|-----------|-------|
+| `use_sim_time` | `false` |
+| `two_d_mode` | `true` |
+| `frequency` | 30 Hz |
+| `base_link_frame` | `base_footprint` |
+
+### Active sensor inputs
+
+| Input | Topic | Fused fields |
+|-------|-------|-------------|
+| `odom0` (wheel odometry) | `/gregor/odometry` | vx, vy, vyaw |
+| `imu0` (BNO085) | `imu/data` | yaw, yaw-rate |
+
+> **Note:** `imu0_relative: true` is set because the BNO085 reports absolute orientation that needs to be treated as relative to avoid conflicting with the map frame.
 
 ---
 
@@ -84,6 +108,8 @@ Configures `slam_toolbox` running in **online async** mode (live mapping).
 | `map_update_interval` | 2.0 s | How often the map is updated |
 | `transform_timeout` | 0.2 s | TF lookup timeout |
 
+> **Note:** The file sets `use_sim_time: false`. When launched via `test_xacro.launch.py`, the `use_sim_time` launch argument is passed in and overrides this to `true` at runtime.
+
 ---
 
 ## `nav2_params_protomota.yaml`
@@ -92,7 +118,7 @@ Full Nav2 parameter file tuned for the **mecanum-drive robot** (omnidirectional 
 
 **Full path:** `src/ros_gz_bringup/config/nav2_params_protomota.yaml`
 
-> **Note:** Nav2 is **not started automatically** by any launch file in this repository. This config file is provided for use with `nav2_bringup`. See [Getting Started](Getting-Started) for how to launch Nav2.
+> **Note:** Nav2 is not started automatically by `test_xacro.launch.py`. In `gregor.launch.py` it is configured but excluded from the returned `LaunchDescription`. See [Getting Started](Setup) for how to launch Nav2.
 
 ### Key settings
 

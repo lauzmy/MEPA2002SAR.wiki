@@ -45,7 +45,9 @@ ros2 launch ros_gz_bringup test_xacro.launch.py \
 
 ## Physical Robot: `gregor.launch.py`
 
-Starts the same ROS stack (RSP, bridge, SLAM, EKF, RViz) against real hardware.
+Starts the full physical-robot stack: `robot_state_publisher`, `joint_state_publisher`, `allocator` (mecanum kinematics + UART to ESP32), `IMU` (BNO085 over I²C), `ldlidar` (LD06 sensor), `lidar_sweeper`, `slam_toolbox`, and `ekf_filter_node` (using `ekf_imu.yaml` which fuses odometry + IMU). Nav2 is configured but requires a separate launch.
+
+> **Note:** RViz is defined in the launch file but is currently **not included** in the returned `LaunchDescription` — it must be started manually if needed.
 
 ```bash
 ros2 launch ros_gz_bringup gregor.launch.py

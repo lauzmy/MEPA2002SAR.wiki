@@ -12,7 +12,7 @@ src/
 ├── ros_gz_description/
 ├── ros_gz_example_gazebo/
 ├── ros_gz_application/
-└── sensorer/ldlidar/
+└── sensors/ldlidar/
 ```
 
 ---
@@ -26,14 +26,15 @@ src/
 | File | Purpose |
 |------|---------|
 | `test_xacro.launch.py` | **Main simulation launch** — starts Gazebo, RSP, bridge, SLAM, EKF, RViz |
-| `gregor.launch.py` | Physical robot launch — starts real sensors, SLAM, EKF, RViz |
+| `gregor.launch.py` | Physical robot launch — starts real sensors (`ldlidar`, `usb_cam`, BNO085 IMU), `allocator`, `lidar_sweeper`, SLAM, EKF (with IMU), Nav2 |
 
 ### Configuration files (`config/`)
 
 | File | Purpose |
 |------|---------|
 | `ros_gz_bridge.yaml` | Defines all bridged topics between ROS 2 and Gazebo |
-| `ekf.yaml` | `robot_localization` EKF filter parameters |
+| `ekf.yaml` | `robot_localization` EKF config for simulation (odometry only) |
+| `ekf_imu.yaml` | `robot_localization` EKF config for the physical robot (odometry + IMU) |
 | `mapper_params_online_async.yaml` | `slam_toolbox` online async mapping parameters |
 | `nav2_params_protomota.yaml` | Full Nav2 stack parameters for the mecanum robot |
 | `test_robot.rviz` | RViz2 configuration for the simulation/real robot |
@@ -101,12 +102,16 @@ These plugins are compiled to shared libraries (`BasicSystem.so`, `FullSystem.so
 
 **Role:** Custom ROS 2 application nodes written in Python.
 
-### Nodes (`noder/`)
+### Nodes (`nodes/`)
 
 | Script | Installed as | Description |
 |--------|-------------|-------------|
 | `lidar_sweeper.py` | `lidar_sweeper` | Publishes a sinusoidal `Float64` to `/lidar_cmd_pos` to tilt the LiDAR up and down |
 | `laser_assembler.py` | `laser_assembler` | Collects 2D laser scans over a full tilt sweep, transforms them to a fixed frame, and publishes a 3D `PointCloud2` on `/assembled_cloud` |
+| `YOLO.py` | `YOLO` | Runs YOLO object detection (NCNN-accelerated) on `/camera/image_raw`, publishes annotated image on `/yolo_coco/image` |
+| `YOLO_gstreamer.py` | `YOLO_gstreamer` | GStreamer-based variant of the YOLO node |
+| `IMU.py` | `IMU` | BNO085 IMU driver (I²C); publishes `sensor_msgs/Imu` on `imu/data` — used by `gregor.launch.py` |
+| `allocator.py` | `allocator` | Mecanum kinematic allocator for the physical robot; receives `cmd_vel`, sends PWM over UART to the ESP32, and publishes odometry on `/gregor/odometry` |
 
 ### Launch scripts (`launch/`)
 
@@ -127,8 +132,8 @@ sensor_msgs_py      → ros-jazzy-sensor-msgs-py
 
 ---
 
-## `sensorer/ldlidar`
+## `sensors/ldlidar`
 
-**Role:** Placeholder for the physical LiDAR driver package.
+**Role:** Physical LiDAR driver package for the LD06/LD19 sensor.
 
-> **Status:** Currently empty. The `ldlidar` driver package must be cloned/installed separately. See [Getting Started](Getting-Started) for details.
+Contains a full C++ ROS 2 node (`ldlidar`) that reads the sensor over serial and publishes `sensor_msgs/LaserScan`. Includes a udev rules file (`ldlidar.rules`) and a launch file (`ldlidar.launch.py`). Used by `gregor.launch.py` on the physical robot. See [Getting Started](Setup) for setup details.

@@ -187,7 +187,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard \
 ```bash
 sudo apt install ros-jazzy-navigation2 ros-jazzy-nav2-bringup
 
-ros2 lauch nav2_bringup bringup_launch.py use_sim_time:=True params_file:=$(ros2 pkg prefix ros_gz_bringup)/share/ros_gz_bringup/config/nav2_params_protoma.yaml
+ros2 launch nav2_bringup navigation_launch.py use_sim_time:=True params_file:=$(ros2 pkg prefix ros_gz_bringup)/share/ros_gz_bringup/config/nav2_params_protomota.yaml
 ```
 ---
 

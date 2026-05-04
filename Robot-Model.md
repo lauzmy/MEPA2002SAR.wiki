@@ -80,9 +80,10 @@ Defined at xacro line 429–448.
 | Update rate | 100 Hz |
 | Angular velocity noise | σ = 0.0002 rad/s |
 | Linear acceleration noise | σ = 0.017 m/s² |
-| Bridged ROS topic | `/imu` (`sensor_msgs/Imu`) |
+| Bridged ROS topic (simulation) | `/imu` (`sensor_msgs/Imu`) |
+| Physical robot topic | `imu/data` (`sensor_msgs/Imu`) — published by `IMU.py` (BNO085 driver) |
 
-> **Note:** IMU is currently commented out in `ekf.yaml`. It is bridged but not fused by the EKF filter.
+> **Note:** In simulation, `/imu` is bridged but not fused by `ekf.yaml`. On the physical robot, `ekf_imu.yaml` fuses `imu/data` from the BNO085 node.
 
 ---
 

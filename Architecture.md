@@ -57,6 +57,10 @@ flowchart TD
 | `ekf.yaml` | `ros_gz_bringup` | `robot_localization` EKF config |
 | `lidar_sweeper.py` | `ros_gz_application` | Drives LiDAR tilt sinusoidally |
 | `laser_assembler.py` | `ros_gz_application` | Assembles tilt sweeps into 3D cloud |
+| `YOLO.py` | `ros_gz_application` | YOLO object detection on camera feed |
+| `allocator.py` | `ros_gz_application` | Mecanum kinematics + UART to ESP32 (physical robot only) |
+| `IMU.py` | `ros_gz_application` | BNO085 IMU driver (physical robot only) |
+| `ekf_imu.yaml` | `ros_gz_bringup` | EKF config for physical robot (odometry + IMU) |
 
 ## Where to look
 

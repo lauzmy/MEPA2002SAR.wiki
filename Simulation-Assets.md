@@ -76,11 +76,12 @@ These are **not used in the main `test_xacro` simulation**. They are demonstrati
 The `test_xacro.launch.py` performs the following steps at launch time:
 
 ```
-1. xacro test_xacro.sdf.xacro  →  temp_world.sdf
-2. xacro test.urdf.xacro        →  temp_robot.urdf
-3. gz sdf -p temp_robot.urdf    →  model.sdf  (written to models/xacro_test/)
-4. Gazebo loads temp_world.sdf
-5. World SDF includes:  <include><uri>model://xacro_test</uri></include>
+1. xacro test_xacro.sdf.xacro  →  temp file (NamedTemporaryFile)
+2. xacro test.urdf.xacro        →  temp URDF file (NamedTemporaryFile)
+3. gz sdf -p <temp.urdf>        →  model.sdf  (written to models/xacro_test/)
+4. Temp URDF file is deleted
+5. Gazebo loads the temp world SDF
+6. World SDF includes:  <include><uri>model://xacro_test</uri></include>
    which picks up the generated model.sdf via GZ_SIM_RESOURCE_PATH
 ```
 

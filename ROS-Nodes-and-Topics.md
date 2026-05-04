@@ -6,16 +6,32 @@ This page lists all running nodes, the topics they use, and the expected TF fram
 
 ## Running Nodes
 
-| Node | Package | Launch file | Description |
-|------|---------|-------------|-------------|
-| `gz_sim` (Gazebo) | `ros_gz_sim` | `test_xacro.launch.py` | Runs the physics simulation |
-| `robot_state_publisher` | `robot_state_publisher` | `test_xacro.launch.py` | Reads URDF + `/joint_states` → publishes `/tf` |
-| `parameter_bridge` | `ros_gz_bridge` | `test_xacro.launch.py` | Bridges ROS ↔ Gazebo topics |
-| `lidar_sweeper` | `ros_gz_application` | `test_xacro.launch.py` | Publishes tilt commands to `/lidar_cmd_pos` |
-| `tilt_laser_assembler` | `ros_gz_application` | `test_xacro.launch.py` | Assembles tilt sweeps into a 3D point cloud |
-| `ekf_filter_node` | `robot_localization` | `test_xacro.launch.py` | Fuses odometry → `/odometry/filtered` + `odom→base_footprint` TF |
-| `slam_toolbox` (async) | `slam_toolbox` | `test_xacro.launch.py` | Builds a 2D occupancy map from `/test_robot/scan` |
-| `rviz2` | `rviz2` | `test_xacro.launch.py` | Visualization (optional, `rviz:=true` by default) |
+### Simulation (`test_xacro.launch.py`)
+
+| Node | Package | Description |
+|------|---------|-------------|
+| `gz_sim` (Gazebo) | `ros_gz_sim` | Runs the physics simulation |
+| `robot_state_publisher` | `robot_state_publisher` | Reads URDF + `/joint_states` → publishes `/tf` |
+| `parameter_bridge` | `ros_gz_bridge` | Bridges ROS ↔ Gazebo topics |
+| `lidar_sweeper` | `ros_gz_application` | Publishes tilt commands to `/lidar_cmd_pos` |
+| `tilt_laser_assembler` | `ros_gz_application` | Assembles tilt sweeps into a 3D point cloud |
+| `yolo_coco_node` | `ros_gz_application` | Runs YOLO detection on `/camera/image_raw` |
+| `ekf_filter_node` | `robot_localization` | Fuses odometry → `/odometry/filtered` + `odom→base_footprint` TF |
+| `slam_toolbox` (async) | `slam_toolbox` | Builds a 2D occupancy map from `/test_robot/scan` |
+| `rviz2` | `rviz2` | Visualization (optional, `rviz:=true` by default) |
+
+### Physical robot (`gregor.launch.py`)
+
+| Node | Package | Description |
+|------|---------|-------------|
+| `robot_state_publisher` | `robot_state_publisher` | Reads URDF → publishes `/tf` |
+| `joint_state_publisher` | `joint_state_publisher` | Publishes static joint states |
+| `allocator_node` | `ros_gz_application` | Mecanum kinematic allocator + UART bridge to ESP32; publishes `/gregor/odometry` |
+| `imu_node` | `ros_gz_application` | BNO085 IMU driver; publishes `imu/data` |
+| `ldlidar` | `ldlidar` | LD06 LiDAR driver; publishes `/test_robot/scan` |
+| `lidar_sweeper` | `ros_gz_application` | Publishes tilt commands to `/lidar_cmd_pos` |
+| `ekf_filter_node` | `robot_localization` | Fuses `/gregor/odometry` + `imu/data` → `odom→base_footprint` TF |
+| `slam_toolbox` (async) | `slam_toolbox` | Builds a 2D occupancy map |
 
 ---
 
@@ -47,6 +63,9 @@ This page lists all running nodes, the topics they use, and the expected TF fram
 | Topic | Type | Published by | Consumed by |
 |-------|------|-------------|------------|
 | `/assembled_cloud` | `sensor_msgs/msg/PointCloud2` | `tilt_laser_assembler` | RViz / user |
+| `/yolo_coco/image` | `sensor_msgs/msg/Image` | `yolo_coco_node` | RViz / user |
+| `/gregor/odometry` | `nav_msgs/msg/Odometry` | `allocator_node` (physical robot) | `ekf_filter_node` |
+| `imu/data` | `sensor_msgs/msg/Imu` | `imu_node` / BNO085 (physical robot) | `ekf_filter_node` |
 
 ### Topics published by SLAM and localization
 
@@ -90,7 +109,7 @@ map
 
 ## `lidar_sweeper` Node Details
 
-**Script:** `src/ros_gz_application/noder/lidar_sweeper.py`
+**Script:** `src/ros_gz_application/nodes/lidar_sweeper.py`
 
 Publishes a sinusoidal position command to the LiDAR tilt joint:
 
@@ -99,8 +118,8 @@ position = amplitude × sin(speed × t)
 ```
 
 | Parameter | Default |
-|-----------|---------|
-| Amplitude | 0.5 rad (~28°) |
+|-----------|-------|
+| Amplitude | **0.0 rad** (tilt disabled by default — change `self.amplitude` to enable) |
 | Speed | 2.0 rad/s |
 | Publish rate | 20 Hz |
 | Output topic | `/lidar_cmd_pos` (`std_msgs/Float64`) |
@@ -109,9 +128,9 @@ position = amplitude × sin(speed × t)
 
 ## `tilt_laser_assembler` (laser_assembler) Node Details
 
-**Script:** `src/ros_gz_application/noder/laser_assembler.py`
+**Script:** `src/ros_gz_application/nodes/laser_assembler.py`
 
-Remapped to subscribe to `/test_robot/scan` (via launch file remapping, line 98–100).
+Remapped to subscribe to `/test_robot/scan` (via launch file remapping in `test_xacro.launch.py`).
 
 | Parameter | Value |
 |-----------|-------|
@@ -125,7 +144,8 @@ Remapped to subscribe to `/test_robot/scan` (via launch file remapping, line 98�
 
 1. Receives `LaserScan` on `/test_robot/scan`
 2. Projects each scan to `PointCloud2` in the laser frame using `laser_geometry`
-3. Transforms the cloud to the `odom` fixed frame using `tf2_sensor_msgs`
-4. Accumulates points for 2.0 s (one full LiDAR sweep)
-5. Transforms the accumulated cloud back to `base_footprint`
-6. Publishes as `/assembled_cloud`
+3. Looks up the latest available TF from the laser frame to `odom` (uses `Time()` — latest transform, not scan timestamp)
+4. Transforms the cloud into the `odom` fixed frame using `tf2_sensor_msgs`
+5. Accumulates points for 2.0 s (one full LiDAR sweep)
+6. Transforms the accumulated cloud back to `base_footprint`
+7. Publishes as `/assembled_cloud`

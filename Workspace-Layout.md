@@ -27,7 +27,7 @@ Top-level structure:
 | `ros_gz_bringup` | `src/ros_gz_bringup/` | All launch files and config YAMLs |
 | `ros_gz_description` | `src/ros_gz_description/` | Robot URDF/xacro + SDF models |
 | `ros_gz_gazebo` | `src/ros_gz_example_gazebo/` | Gazebo worlds + system plugins |
-| `ldlidar` | `src/sensors/ldlidar/` | Physical LiDAR driver (placeholder) |
+| `ldlidar` | `src/sensors/ldlidar/` | Physical LiDAR driver (LD06/LD19, full C++ implementation) |
 
 ## Key file paths
 
@@ -42,5 +42,8 @@ Top-level structure:
 | `src/ros_gz_bringup/config/test_robot.rviz` | RViz2 layout |
 | `src/ros_gz_description/models/xacro_test/test.urdf.xacro` | Robot model |
 | `src/ros_gz_example_gazebo/worlds/test_xacro.sdf.xacro` | Simulation world |
-| `src/ros_gz_application/noder/lidar_sweeper.py` | LiDAR tilt node |
-| `src/ros_gz_application/noder/laser_assembler.py` | 3D cloud assembler node |
+| `src/ros_gz_application/nodes/lidar_sweeper.py` | LiDAR tilt node |
+| `src/ros_gz_application/nodes/laser_assembler.py` | 3D cloud assembler node |
+| `src/ros_gz_application/nodes/allocator.py` | Mecanum allocator + UART bridge (physical robot) |
+| `src/ros_gz_application/nodes/IMU.py` | BNO085 IMU driver (physical robot) |
+| `src/ros_gz_application/nodes/YOLO.py` | YOLO object detection node |

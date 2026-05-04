@@ -16,10 +16,10 @@
 
 ## Add a New ROS 2 Node
 
-1. Place the script in your package (e.g. `src/ros_gz_application/noder/`).
+1. Place the script in your package (e.g. `src/ros_gz_application/nodes/`).
 2. Install it in `CMakeLists.txt`:
    ```cmake
-   install(PROGRAMS noder/my_node.py DESTINATION lib/${PROJECT_NAME})
+   install(PROGRAMS nodes/my_node.py DESTINATION lib/${PROJECT_NAME})
    ```
 3. Reference it from a launch file in `ros_gz_bringup/launch/`.
 
