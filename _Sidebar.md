@@ -56,6 +56,8 @@
 - [Robot Model](Hardware-Robot-Model)
 - [Simulation Assets](Hardware-Simulation-Assets)
 - [Firmware](Hardware-Firmware)
+  - [Motor Controller](Hardware-Firmware-MotorController)
+  - [Encoder](Hardware-Firmware-Encoder)
 
 ## Development
 - [Development Guide](Development-Guide)
