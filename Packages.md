@@ -1,139 +1,70 @@
-# Repository Structure
+# Packages
 
-This page describes every package in the repository, its purpose, and what files it contains.
+Six packages live under `src/`. Two are vendored (no changes expected); four are project-owned.
 
----
+| Package | Type | Role |
+|---|---|---|
+| `gregor_application` | Python | All application nodes |
+| `gregor_bringup` | CMake | Launch files + YAML configs |
+| `gregor_description` | CMake | Real-robot URDF + STL meshes |
+| `gregor_sim_description` | CMake | Gazebo worlds + sim model assets |
+| `m-explore-ros2` | CMake | Vendored frontier exploration |
+| `sensors/ldlidar` | CMake | Vendored LD06 C++ driver |
 
-## Package Overview
+## `gregor_application`
 
-```
-src/
-├── ros_gz_bringup/
-├── ros_gz_description/
-├── ros_gz_example_gazebo/
-├── ros_gz_application/
-└── sensors/ldlidar/
-```
+Python nodes installed as console scripts. All nodes live in `src/gregor_application/nodes/`.
 
----
+| Executable | Source file | Role |
+|---|---|---|
+| `lidar3d` | `nodes/lidar3d.py` | Tilt sweep + 3D cloud builder |
+| `lidar_leveler` | `nodes/lidar_leveler.py` | IMU-level and zero-level cloud variants |
+| `allocator` | `nodes/allocator.py` | Mecanum IK, UART to ESP32, wheel odometry |
+| `IMU` | `nodes/IMU.py` | BNO085 I²C driver → `/imu/data` |
+| `YOLO_gstreamer` | `nodes/YOLO_gstreamer.py` | GStreamer + YOLO → `/yolo_coco/debug_image` |
+| `thermal_reading` | `nodes/thermal_reading.py` | MLX90640 I²C reader |
+| `thermal_processing` | `nodes/thermal_processing.py` | Thermal image processor |
+| `collision_avoidance` | `nodes/collision_avoidance.py` | Range sensor stop logic |
+| `exploration_monitor` | `nodes/exploration_monitor.py` | Idle-detection + map push |
 
-## `ros_gz_bringup`
+## `gregor_bringup`
 
-**Role:** Orchestration — contains all launch files and configuration YAML files.
+| Subdirectory | Contents |
+|---|---|
+| `launch/` | `3dMapping.launch.py`, `gregor_real.launch.py`, `mola_lo.launch.py` |
+| `config/IRL/` | `3d_mapping.yaml`, `ekf_imu.yaml`, `mapper_params_online_async.yaml`, `nav2_params_smac2D.yaml`, `nav2_params_smacHybrid.yaml`, `explore.yaml` |
+| `config/sim/` | `3d_mapping_bridge.yaml`, `ekf.yaml`, `explore.yaml`, `mapper_params_online_async.yaml`, `nav2_params_smac2D.yaml`, `nav2_params_protomota.yaml`, `ros_gz_bridge.yaml` |
+| `config/` | `3d_mapping.rviz`, `test_robot.rviz` |
+| `scripts/` | `mola-map.sh`, `mola_system.yaml`, `mola_system_noviz.yaml`, `state-estimation-simple.yaml`, `state-estimation-smoother.yaml`, `filter-pipeline.yaml` |
 
-### Launch files (`launch/`)
+The `config/IRL/` vs `config/sim/` split mirrors the `sim:` flag in `3d_mapping.yaml`. Source: `src/gregor_bringup/launch/3dMapping.launch.py` lines 162-168.
 
-| File | Purpose |
-|------|---------|
-| `test_xacro.launch.py` | **Main simulation launch** — starts Gazebo, RSP, bridge, SLAM, EKF, RViz |
-| `gregor.launch.py` | Physical robot launch — starts real sensors (`ldlidar`, `usb_cam`, BNO085 IMU), `allocator`, `lidar_sweeper`, SLAM, EKF (with IMU), Nav2 |
+## `gregor_description`
 
-### Configuration files (`config/`)
+Contains the CAD-exported URDF (`urdf/gregor.urdf`) and STL meshes (`meshes/`). No xacro — the export from Fusion 360 was done directly to plain URDF. The real-robot launch reads the file at launch time and passes the raw string to `robot_state_publisher`.
 
-| File | Purpose |
-|------|---------|
-| `ros_gz_bridge.yaml` | Defines all bridged topics between ROS 2 and Gazebo |
-| `ekf.yaml` | `robot_localization` EKF config for simulation (odometry only) |
-| `ekf_imu.yaml` | `robot_localization` EKF config for the physical robot (odometry + IMU) |
-| `mapper_params_online_async.yaml` | `slam_toolbox` online async mapping parameters |
-| `nav2_params_protomota.yaml` | Full Nav2 stack parameters for the mecanum robot |
-| `test_robot.rviz` | RViz2 configuration for the simulation/real robot |
+Meshes: `Chassie.stl`, `Upper-Level.stl`, `LiDAR-Mount.stl`, `LD06_LiDAR.stl`, `IMU.stl`, `RGB-Camera.stl`, `Thermal-camera.stl`, `Battery.stl`, `Motor-{FL,FR,RL,RR}.stl`, `Mecanum-wheel-{FL,FR,RL,RR}.stl`, `Avstands-sensor-{fremme,bak,venstre,hoyre}.stl`.
 
-### Key `package.xml` dependencies
+## `gregor_sim_description`
 
-```xml
-<depend>ros_gz</depend>
-<depend>ros_gz_description</depend>
-<depend>ros_gz_gazebo</depend>
-<depend>slam_toolbox</depend>
-<depend>nav2_bringup</depend>
-<depend>robot_localization</depend>
-<depend>sdformat_urdf</depend>
-<depend>tf2_ros</depend>
-<depend>rviz2</depend>
-<depend>joint_state_publisher</depend>
-```
+Merged from former `ros_gz_description` + `ros_gz_example_gazebo` during the 2026-05 restructure. Source: `docs/restructure-spec.md`.
 
----
+Contains:
+- `worlds/test_xacro.sdf.xacro` — the Gazebo arena
+- `models/` — sim model assets
+- Environment hook (`gregor_sim_description.{sh,dsv}.in`) that exports both `models/` and `worlds/` on `GZ_SIM_RESOURCE_PATH`
 
-## `ros_gz_description`
-
-**Role:** Robot model definition — URDF/xacro files and SDF models used both by Gazebo and `robot_state_publisher`.
-
-### Models (`models/`)
-
-| Model | Description |
-|-------|-------------|
-| `xacro_test/test.urdf.xacro` | **Primary robot model** — mecanum drive + tilting LiDAR + thermal camera + IMU |
-
-### Hooks (`hooks/`)
-
-Sets up the `GZ_SIM_RESOURCE_PATH` environment variable so Gazebo can find model files after `colcon build`.
-
----
-
-## `ros_gz_example_gazebo`
-
-**Role:** Custom Gazebo system plugins + simulation worlds.
-
-### Worlds (`worlds/`)
-
-| File | Description |
-|------|-------------|
-| `test_xacro.sdf.xacro` | Main simulation arena — walled enclosure with thermal target objects |
-
-### Custom plugins (`src/`)
-
-| Plugin | Description |
-|--------|-------------|
-| `BasicSystem.cc` | Minimal example Gazebo system plugin |
-| `FullSystem.cc` | Extended example Gazebo system plugin |
-
-These plugins are compiled to shared libraries (`BasicSystem.so`, `FullSystem.so`) and placed on `GZ_SIM_PLUGIN_PATH`.
-
-### `CMakeLists.txt` build notes
-
-- Detects `GZ_VERSION` env variable to select `gz-sim8` (Harmonic) or `gz-sim7` (Garden)
-- Links against `gz-plugin2`, `gz-common5`, and `gz-sim`
-
----
-
-## `ros_gz_application`
-
-**Role:** Custom ROS 2 application nodes written in Python.
-
-### Nodes (`nodes/`)
-
-| Script | Installed as | Description |
-|--------|-------------|-------------|
-| `lidar_sweeper.py` | `lidar_sweeper` | Publishes a sinusoidal `Float64` to `/lidar_cmd_pos` to tilt the LiDAR up and down |
-| `laser_assembler.py` | `laser_assembler` | Collects 2D laser scans over a full tilt sweep, transforms them to a fixed frame, and publishes a 3D `PointCloud2` on `/assembled_cloud` |
-| `YOLO.py` | `YOLO` | Runs YOLO object detection (NCNN-accelerated) on `/camera/image_raw`, publishes annotated image on `/yolo_coco/image` |
-| `YOLO_gstreamer.py` | `YOLO_gstreamer` | GStreamer-based variant of the YOLO node |
-| `IMU.py` | `IMU` | BNO085 IMU driver (I²C); publishes `sensor_msgs/Imu` on `imu/data` — used by `gregor.launch.py` |
-| `allocator.py` | `allocator` | Mecanum kinematic allocator for the physical robot; receives `cmd_vel`, sends PWM over UART to the ESP32, and publishes odometry on `/gregor/odometry` |
-
-### Launch scripts (`launch/`)
-
-| Script | Description |
-|--------|-------------|
-| `cmd_vel_publisher.py` | Simple node that publishes constant `Twist` to `/diff_drive/cmd_vel` (used in the diff_drive demo only) |
-
-### Python runtime dependencies (not in `package.xml`)
-
-These must be installed separately:
-
-```
-laser_geometry      → ros-jazzy-laser-geometry
-tf2_ros             → ros-jazzy-tf2-ros
-tf2_sensor_msgs     → ros-jazzy-tf2-sensor-msgs
-sensor_msgs_py      → ros-jazzy-sensor-msgs-py
-```
-
----
+The C++ plugin scaffolding (`BasicSystem.cc`, `FullSystem.cc`) from the former `ros_gz_example_gazebo` was dropped — the test world does not load them.
 
 ## `sensors/ldlidar`
 
-**Role:** Physical LiDAR driver package for the LD06/LD19 sensor.
+Vendored. Publishes `sensor_msgs/LaserScan` on `/scan` from a serial LD06. Default baud 230400; `3dMapping.launch.py` sets `serial_port: /dev/ttyAMA0` and `lidar_type: LD06` via `config/IRL/3d_mapping.yaml`.
 
-Contains a full C++ ROS 2 node (`ldlidar`) that reads the sensor over serial and publishes `sensor_msgs/LaserScan`. Includes a udev rules file (`ldlidar.rules`) and a launch file (`ldlidar.launch.py`). Used by `gregor.launch.py` on the physical robot. See [Getting Started](Setup) for setup details.
+## Related pages
+
+| Page | Relation |
+|---|---|
+| [Workspace Layout](Workspace-Layout) | directory tree |
+| [System Overview](System-Overview) | runtime node graph |
+| [Bringup Configuration Files](Bringup-Configuration-Files) | YAML reference |
+| [Hardware Robot Model](Hardware-Robot-Model) | URDF detail |

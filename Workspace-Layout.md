@@ -1,49 +1,71 @@
 # Workspace Layout
 
-Top-level structure:
+Post-restructure layout. Old `ros_gz_*` names were replaced in 2026-05. See `docs/restructure-spec.md` for the rename rationale.
 
 ```
-.
-├── compose.yml          container runtime definition
-├── Dockerfile           ROS 2 image (desktop or headless)
-├── Makefile             convenience targets: build, up, shell, x11 ...
-├── entrypoint.sh        container entrypoint
+MEPA2002SAR/
+├── Dockerfile                # ROS 2 Jazzy image; DESKTOP=1 adds a desktop layer
+├── Makefile                  # build / up / shell / x11 / ros_build targets
+├── compose.yml               # container runtime
 ├── src/
-│   ├── ros_gz_application/     custom ROS 2 Python nodes
-│   ├── ros_gz_bringup/         launch files + config YAML
-│   ├── ros_gz_description/     URDF/xacro robot model + SDF models
-│   ├── ros_gz_example_gazebo/  custom Gazebo plugins + SDF worlds
-│   └── sensors/ldlidar/        physical LiDAR driver (placeholder)
-├── build/               colcon build artefacts (generated)
-├── install/             colcon install tree (generated)
-└── log/                 colcon logs (generated)
+│   ├── gregor_application/   # all Python ROS nodes
+│   ├── gregor_bringup/       # launch files + YAML configs
+│   ├── gregor_description/   # real-robot URDF + STL meshes
+│   ├── gregor_sim_description/  # Gazebo worlds + sim model assets
+│   ├── m-explore-ros2/       # vendored: frontier exploration (explore_lite + map_merge)
+│   └── sensors/ldlidar/      # vendored: LD06 LiDAR driver (C++)
+├── hardware/
+│   ├── firmware/
+│   │   ├── motor_controller/ # ESP32 motor PWM + UART bridge
+│   │   └── encoder/          # ESP32 tilt potentiometer reader
+│   └── electronics/          # KiCad 8 PCB project
+└── docs/
+    ├── style-guide.md        # coding standard (one-line comments, parameters vs constants)
+    ├── cleanup-spec.md       # 2026-05 style-pass record
+    └── restructure-spec.md   # 2026-05 rename record
 ```
+
+Source: `README.md` and `docs/restructure-spec.md`.
 
 ## Package map
 
-| Package | Dir | Purpose |
-|---------|-----|---------|
-| `ros_gz_application` | `src/ros_gz_application/` | `lidar_sweeper` + `laser_assembler` nodes |
-| `ros_gz_bringup` | `src/ros_gz_bringup/` | All launch files and config YAMLs |
-| `ros_gz_description` | `src/ros_gz_description/` | Robot URDF/xacro + SDF models |
-| `ros_gz_gazebo` | `src/ros_gz_example_gazebo/` | Gazebo worlds + system plugins |
-| `ldlidar` | `src/sensors/ldlidar/` | Physical LiDAR driver (LD06/LD19, full C++ implementation) |
+| Package | Path | Role |
+|---|---|---|
+| `gregor_application` | `src/gregor_application/` | Python nodes: `lidar3d`, `lidar_leveler`, `allocator`, `IMU`, `YOLO_gstreamer`, `thermal_reading`, `thermal_processing`, `collision_avoidance`, `exploration_monitor` |
+| `gregor_bringup` | `src/gregor_bringup/` | Launch files (`3dMapping`, `gregor_real`, `mola_lo`) + YAML configs |
+| `gregor_description` | `src/gregor_description/` | `gregor.urdf` (CAD-exported) + STL meshes |
+| `gregor_sim_description` | `src/gregor_sim_description/` | `test_xacro.sdf.xacro` world + sim model assets; merged from former `ros_gz_description` + `ros_gz_example_gazebo` |
+| `m-explore-ros2` | `src/m-explore-ros2/` | Vendored frontier exploration |
+| `ldlidar` | `src/sensors/ldlidar/` | Vendored LD06 C++ driver |
 
-## Key file paths
+## Key files
 
 | File | Purpose |
-|------|---------|
-| `src/ros_gz_bringup/launch/test_xacro.launch.py` | Main simulation launch |
-| `src/ros_gz_bringup/launch/gregor.launch.py` | Physical robot launch |
-| `src/ros_gz_bringup/config/ros_gz_bridge.yaml` | Topic bridge definitions |
-| `src/ros_gz_bringup/config/ekf.yaml` | EKF filter parameters |
-| `src/ros_gz_bringup/config/mapper_params_online_async.yaml` | SLAM toolbox params |
-| `src/ros_gz_bringup/config/nav2_params_protomota.yaml` | Nav2 parameters |
-| `src/ros_gz_bringup/config/test_robot.rviz` | RViz2 layout |
-| `src/ros_gz_description/models/xacro_test/test.urdf.xacro` | Robot model |
-| `src/ros_gz_example_gazebo/worlds/test_xacro.sdf.xacro` | Simulation world |
-| `src/ros_gz_application/nodes/lidar_sweeper.py` | LiDAR tilt node |
-| `src/ros_gz_application/nodes/laser_assembler.py` | 3D cloud assembler node |
-| `src/ros_gz_application/nodes/allocator.py` | Mecanum allocator + UART bridge (physical robot) |
-| `src/ros_gz_application/nodes/IMU.py` | BNO085 IMU driver (physical robot) |
-| `src/ros_gz_application/nodes/YOLO.py` | YOLO object detection node |
+|---|---|
+| `src/gregor_bringup/launch/3dMapping.launch.py` | Primary launch: sim or real, lidar3d + EKF + MOLA-LO |
+| `src/gregor_bringup/launch/gregor_real.launch.py` | Real robot: SLAM toolbox + Nav2 + exploration |
+| `src/gregor_bringup/launch/mola_lo.launch.py` | MOLA-LO wrapper (live + offline params) |
+| `src/gregor_bringup/config/IRL/3d_mapping.yaml` | Node params + `sim:` flag |
+| `src/gregor_bringup/config/IRL/ekf_imu.yaml` | EKF fusion config (IRL) |
+| `src/gregor_bringup/scripts/mola-map.sh` | Offline bag replay through MOLA-LO |
+| `src/gregor_bringup/scripts/mola_system.yaml` | MOLA offline system definition |
+| `src/gregor_bringup/scripts/state-estimation-simple.yaml` | Simple estimator params |
+| `src/gregor_bringup/scripts/state-estimation-smoother.yaml` | Smoother estimator params |
+| `src/gregor_description/urdf/gregor.urdf` | Full robot URDF (no xacro) |
+| `src/gregor_application/nodes/lidar3d.py` | 3D LiDAR node |
+| `src/gregor_application/nodes/allocator.py` | Mecanum IK + UART + odometry |
+| `src/gregor_application/nodes/IMU.py` | BNO085 driver |
+| `hardware/firmware/motor_controller/motor_controller.ino` | ESP32 motor firmware |
+| `hardware/firmware/encoder/encoder.ino` | ESP32 tilt encoder firmware |
+
+## Why `hardware/` is at repo root
+
+The firmware sketches and KiCad files are not ROS packages and have no `package.xml`. Keeping them at the repo root makes them discoverable without polluting `src/` (which `colcon` scans). Source: `docs/restructure-spec.md` "Out of scope but flagged" section.
+
+## Related pages
+
+| Page | Relation |
+|---|---|
+| [Packages](Packages) | per-package detail |
+| [System Overview](System-Overview) | node graph |
+| [Development Guide](Development-Guide) | adding nodes, build conventions |
